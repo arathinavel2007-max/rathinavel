@@ -17,7 +17,7 @@
 #   CRF=20 PRESET=medium x264 quality settings
 #   OUTPUT=output/video.mp4
 run:|
-     set-euo pipefail
+     set-eo pipefail
 
 WIDTH="${WIDTH:-1920}"
 HEIGHT="${HEIGHT:-1080}"
