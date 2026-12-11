@@ -63,19 +63,19 @@ jobs:
 
       - name: Install FFmpeg and fonts
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
-          ffmpeg -version | head -n 1
+             sudo apt-get update -qq
+             sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+             ffmpeg -version | head -n 1
 
       - name: Render video
         run: |
-          IFS=x read -r WIDTH HEIGHT <<< "$RESOLUTION"
-          export WIDTH HEIGHT
-          bash scripts/render.sh
+             IFS=x read -r WIDTH HEIGHT <<< "$RESOLUTION"
+             export WIDTH HEIGHT
+             bash scripts/render.sh
 
       - name: Write job summary
         run: |
-          {
+         {
             echo "### Render complete"
             echo '```'
             ffprobe -v error -show_entries format=duration,size \
@@ -99,7 +99,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "video-${{ github.run_number }}" \
-            output/video.mp4 output/video.jpg \
-            --title "Video #${{ github.run_number }}" \
-            --notes "Rendered from commit ${{ github.sha }}"
+             gh release create "video-${{ github.run_number }}" \
+             output/video.mp4 output/video.jpg \
+             --title "Video #${{ github.run_number }}" \
+             --notes "Rendered from commit ${{ github.sha }}"
