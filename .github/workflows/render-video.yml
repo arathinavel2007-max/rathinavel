@@ -16,8 +16,8 @@
 #   TITLE=""             text shown near the bottom during the first seconds
 #   CRF=20 PRESET=medium x264 quality settings
 #   OUTPUT=output/video.mp4
-
-set -euo pipefail
+run:|
+     set -euo pipefail
 
 WIDTH="${WIDTH:-1920}"
 HEIGHT="${HEIGHT:-1080}"
@@ -43,7 +43,7 @@ if ! awk -v l="$SLIDE_SECONDS" -v f="$FADE_SECONDS" 'BEGIN{exit !(l>f && f>=0)}'
 fi
 
 # Fall back to any bold sans font if the default is missing.
-if [ ! -f "$FONT" ] && command -v fc-match >/dev/null; then
+if  [ ! -f "$FONT" ] && command -v fc-match >/dev/null; then
   FONT="$(fc-match -f '%{file}' 'sans:bold' 2>/dev/null || true)"
 fi
 
