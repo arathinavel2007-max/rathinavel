@@ -1,0 +1,105 @@
+name: Render video
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/**"
+      - "scripts/render.sh"
+      - ".github/workflows/render-video.yml"
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Title text shown at the start (optional)"
+        type: string
+        default: ""
+      resolution:
+        description: "Output resolution"
+        type: choice
+        options: ["1920x1080", "1280x720", "1080x1920", "1080x1080"]
+        default: "1920x1080"
+      slide_seconds:
+        description: "Seconds per slide"
+        type: string
+        default: "4"
+      fps:
+        description: "Frames per second"
+        type: choice
+        options: ["24", "30", "60"]
+        default: "30"
+      create_release:
+        description: "Publish the video as a GitHub Release"
+        type: boolean
+        default: false
+  # Uncomment to render on a schedule (UTC):
+  # schedule:
+  #   - cron: "0 6 * * 1"
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # only needed for the optional release step
+    # Inputs go through env vars (never interpolated into shell) to avoid script injection.
+    env:
+      TITLE: ${{ inputs.title || '' }}
+      RESOLUTION: ${{ inputs.resolution || '1920x1080' }}
+      SLIDE_SECONDS: ${{ inputs.slide_seconds || '4' }}
+      FPS: ${{ inputs.fps || '30' }}
+      OUTPUT: output/video.mp4
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true # pulls large media if you track assets with Git LFS
+
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          ffmpeg -version | head -n 1
+
+      - name: Render video
+        run: |
+          IFS=x read -r WIDTH HEIGHT <<< "$RESOLUTION"
+          export WIDTH HEIGHT
+          bash scripts/render.sh
+
+      - name: Write job summary
+        run: |
+          {
+            echo "### Render complete"
+            echo '```'
+            ffprobe -v error -show_entries format=duration,size \
+              -show_entries stream=codec_name,width,height \
+              -of default=noprint_wrappers=1 "$OUTPUT"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-video-${{ github.run_number }}
+          path: |
+            output/video.mp4
+            output/video.jpg
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.create_release == true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "video-${{ github.run_number }}" \
+            output/video.mp4 output/video.jpg \
+            --title "Video #${{ github.run_number }}" \
+            --notes "Rendered from commit ${{ github.sha }}"
